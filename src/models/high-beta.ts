@@ -49,7 +49,7 @@ export interface HighBetaAnalysis {
   netDebt: number;
   netDebtToOCF: number;
   cashRunwayYears: number;
-  qualityFlag: 'reported' | 'estimated' | 'fallback';
+  qualityFlag: 'reported';
   setupScore: number;
   suggestedMaxPositionPct: number;
   scenarios: HighBetaScenario[];
@@ -87,7 +87,7 @@ export class HighBetaModel {
     const profile = this.data.profile;
     const price = this.data.stockPrice.current;
     const beta = this.inputs.betaOverride > 0 ? this.inputs.betaOverride : (profile.beta || 1.0);
-    const qualityFlag = this.data.dataQuality || 'fallback';
+    const qualityFlag = this.data.dataQuality || 'reported';
 
     const closeSeries = this.history.points.map(p => p.close).filter(v => Number.isFinite(v) && v > 0);
     const returnSeries = toReturns(closeSeries);
@@ -256,7 +256,7 @@ export class HighBetaModel {
 
   private buildRiskMatrix(input: {
     beta: number;
-    qualityFlag: 'reported' | 'estimated' | 'fallback';
+    qualityFlag: 'reported';
     fcf: number;
     netDebtToOCF: number;
     realizedVol90D: number;
@@ -266,7 +266,7 @@ export class HighBetaModel {
     const volatilityRisk = input.realizedVol90D > 0.7 ? 'high' : input.realizedVol90D > 0.45 ? 'medium' : 'low';
     const financingRisk = (input.fcf < 0 && input.netDebtToOCF > 4.5) ? 'high' : (input.fcf < 0 || input.netDebtToOCF > 3) ? 'medium' : 'low';
     const trendRisk = (input.maxDrawdown1Y > 0.6 || input.momentum3M < -0.3) ? 'high' : (input.maxDrawdown1Y > 0.4 || input.momentum3M < -0.15) ? 'medium' : 'low';
-    const dataRisk = input.qualityFlag === 'reported' ? 'low' : input.qualityFlag === 'estimated' ? 'medium' : 'high';
+    const dataRisk = 'low';
     const betaRisk = input.beta >= 2.0 ? 'high' : input.beta >= 1.4 ? 'medium' : 'low';
 
     return [
@@ -284,7 +284,7 @@ export class HighBetaModel {
     netDebtToOCF: number;
     realizedVol90D: number;
     maxDrawdown1Y: number;
-    qualityFlag: 'reported' | 'estimated' | 'fallback';
+    qualityFlag: 'reported';
     suggestedMaxPositionPct: number;
   }): HighBetaChecklistItem[] {
     return [
@@ -328,7 +328,7 @@ export class HighBetaModel {
     momentum3M: number;
     fcfMargin: number;
     netDebtToOCF: number;
-    qualityFlag: 'reported' | 'estimated' | 'fallback';
+    qualityFlag: 'reported';
   }): number {
     const betaBonus = input.beta >= 1.4 ? 12 : 2;
     const volPenalty = clamp((input.realizedVol90D - 0.45) * 50, 0, 25);
@@ -336,7 +336,7 @@ export class HighBetaModel {
     const momentumBonus = clamp(input.momentum3M * 55, -12, 12);
     const fcfPenalty = input.fcfMargin < 0 ? clamp(Math.abs(input.fcfMargin) * 60, 0, 18) : 0;
     const leveragePenalty = clamp((input.netDebtToOCF - 2.5) * 6, 0, 18);
-    const qualityPenalty = input.qualityFlag === 'reported' ? 0 : input.qualityFlag === 'estimated' ? 7 : 15;
+    const qualityPenalty = 0;
 
     const score = 70 + betaBonus + momentumBonus - volPenalty - drawdownPenalty - fcfPenalty - leveragePenalty - qualityPenalty;
     return Math.round(clamp(score, 5, 95));
@@ -345,15 +345,13 @@ export class HighBetaModel {
 
 function buildBottomLine(input: {
   setupScore: number;
-  qualityFlag: 'reported' | 'estimated' | 'fallback';
+  qualityFlag: 'reported';
   scenarios: HighBetaScenario[];
   suggestedMaxPositionPct: number;
   maxDrawdownTolerancePct: number;
 }): string {
   const base = input.scenarios.find(s => s.name === 'base');
-  const riskNote = input.qualityFlag === 'reported'
-    ? '当前数据可信度较高。'
-    : '当前分析含估算成分，建议在最新10-Q/10-K发布后复核。';
+  const riskNote = '当前数据可信度较高。';
   return `综合打分 ${input.setupScore}/100，基础情景预计累计回报 ${pct(base?.expectedCumulativeReturn || 0)}。${riskNote} 建议仓位上限 ${pct(input.suggestedMaxPositionPct)}，并将单票最大可承受回撤控制在 ${pct(input.maxDrawdownTolerancePct)} 以内。`;
 }
 

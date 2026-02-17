@@ -17,7 +17,7 @@ evm high-beta NVDA --position-limit 12 --max-drawdown 30 --out reports/NVDA-high
 ## Weekly Risk Review
 - Re-check top names after earnings / macro shock days.
 - If score drops below 45 for held name, reduce position and re-evaluate thesis.
-- If data quality is `estimated` or `fallback`, wait for latest filings before position increase.
+- If command fails due missing reported filings, do not increase position until SEC披露数据可用。
 
 ## Position Discipline
 - Default single-name cap: 12%.
@@ -28,4 +28,3 @@ evm high-beta NVDA --position-limit 12 --max-drawdown 30 --out reports/NVDA-high
 - Hard invalidation:
   - Breach of stop-loss line in report
   - Funding stress + negative FCF trend deterioration
-

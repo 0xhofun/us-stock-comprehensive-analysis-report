@@ -54,7 +54,7 @@ export interface CompanyData {
   cashFlowStatements: CashFlowStatement[];
   balanceSheets: BalanceSheet[];
   stockPrice: StockPrice;
-  dataQuality?: 'reported' | 'estimated' | 'fallback';
+  dataQuality?: 'reported';
 }
 
 export interface HistoricalPricePoint {

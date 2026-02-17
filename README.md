@@ -1,6 +1,6 @@
-# Equity Valuation Model (EVM)
+# US Stock Comprehensive Analysis Report
 
-股票估值与高Beta决策命令行工具（投行模型 + 高频投资流程）
+美股综合分析与高Beta重仓决策工具（机构级报告 + 高频投资流程）
 
 ## 功能特性
 
@@ -35,7 +35,7 @@ npm link  # 全局安装 evm 命令
 
 ## 运行环境要求
 
-- Node.js `>=18`（推荐 `v20`，见 `.nvmrc`）
+- Node.js `>=20`（推荐 `v22`，见 `.nvmrc`）
 - 若你本机默认 Node 版本较低，先执行：
 
 ```bash
@@ -91,6 +91,14 @@ evm high-beta NVDA --position-limit 12 --max-drawdown 30
 # 生成可提交的Markdown报告
 evm high-beta TSLA --out reports/TSLA-high-beta.md
 
+# 按 ORCL 同款框架生成（可注入关键客户合同参数）
+evm high-beta ORCL \
+  --key-client OpenAI \
+  --contract-years 5 \
+  --contract-total-b 300 \
+  --contract-annual-b 60 \
+  --out reports/ORCL-heavy-position-report.md
+
 # 高Beta watchlist 每日巡检
 evm beta-watchlist --config config/high-beta-watchlist.example.json --top 8
 
@@ -124,30 +132,28 @@ evm high-beta NVDA --position-limit 12 --max-drawdown 30 --out reports/NVDA-high
 - TypeScript
 - Node.js
 - Commander.js (CLI框架)
-- Yahoo Finance API (数据获取)
+- SEC EDGAR API + Yahoo Chart + Stooq (数据获取)
 
 ## 数据源说明
 
-本工具使用 **Yahoo Finance API** 获取数据：
+本工具默认使用真实公开数据源：
 
-- ✅ **实时数据**：股价、市值、市盈率、52周高低等
-- ✅ **公司信息**：公司名称、行业、部门、股本、Beta值
-- ⚠️ **财务报表**：由于 Yahoo Finance 于 2024年11月停止了财务报表历史数据API，财报数据使用基于真实市值估算的合理数值
+- ✅ **财务报表主源**：SEC EDGAR (`company_tickers.json` + `companyfacts`)
+- ✅ **价格主源**：Yahoo Chart endpoint
+- ✅ **价格回退**：Stooq CSV（日线）
 
-网络不可达时自动回退：
-- 历史价格回退到 **Stooq CSV**
-- 高Beta模块可用 `SPY` 历史收益计算实测 Beta（协方差法）
+数据策略：
+- 不再生成或注入 demo/估算财务报表数据。
+- 若无法获取完整真实财报（利润表/现金流量表/资产负债表任一缺失），命令会直接报错并终止。
+- 高Beta模块继续用 `SPY` 历史收益协方差法计算实测 Beta。
+- 当前财报主源依赖 SEC，优先支持美股/在美披露主体；非 SEC 覆盖标的会直接返回错误。
 
-估值分析基于真实市值和行业标准财务比率生成，适合用于估值方法论学习和快速分析。
-
-高Beta模块额外输出数据质量标记：
-- `reported`：已获取有效财报数据
-- `estimated`：财报缺失，使用估算值
-- `fallback`：API失败，使用兜底数据
+可选环境变量：
+- `SEC_USER_AGENT`：用于 SEC 请求头（建议带联系方式，如 `your-app/1.0 your@email.com`）。
 
 ## 免责声明
 
-本工具仅供教育和研究目的使用，不构成投资建议。数据来源于 Yahoo Finance，可能存在延迟或不准确。投资有风险，决策需谨慎。
+本工具仅供教育和研究目的使用，不构成投资建议。数据来源于 SEC / Yahoo / Stooq 等公开渠道，可能存在延迟或不准确。投资有风险，决策需谨慎。
 
 ## License
 

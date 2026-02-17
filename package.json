@@ -1,7 +1,7 @@
 {
-  "name": "equity-valuation-model",
+  "name": "us-stock-comprehensive-analysis-report",
   "version": "1.0.0",
-  "description": "股票估值模型命令行工具 - 12种投行级估值模型",
+  "description": "US Stock Comprehensive Analysis Report - 美股机构级分析与高Beta重仓决策工具",
   "main": "dist/index.js",
   "type": "module",
   "bin": {
@@ -32,8 +32,7 @@
     "axios": "^1.13.5",
     "chalk": "^5.6.2",
     "commander": "^14.0.3",
-    "dotenv": "^17.3.1",
-    "yahoo-finance2": "^3.13.0"
+    "dotenv": "^17.3.1"
   },
   "devDependencies": {
     "@types/node": "^25.2.3",

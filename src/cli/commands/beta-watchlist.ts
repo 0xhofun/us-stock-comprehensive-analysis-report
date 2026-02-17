@@ -78,14 +78,6 @@ export const betaWatchlistCommand = new Command('beta-watchlist')
         try {
           const data = await yahooFinanceClient.getCompanyData(symbol);
           const history = await yahooFinanceClient.getHistoricalPrices(symbol, '2024-01-01', '1d');
-          if (history.points.length > 30 && data.dataQuality !== 'reported') {
-            const closes = history.points.map(p => p.close);
-            const current = closes[closes.length - 1];
-            const rolling = closes.slice(-252);
-            data.stockPrice.current = current;
-            data.stockPrice.fiftyTwoWeekHigh = Math.max(...rolling);
-            data.stockPrice.fiftyTwoWeekLow = Math.min(...rolling);
-          }
           const computedBeta = calculateBeta(history.points, benchmark.points);
           const result = new HighBetaModel(data, history, {
             horizonYears,

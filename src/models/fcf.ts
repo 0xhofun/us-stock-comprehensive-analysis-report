@@ -59,8 +59,8 @@ export class FCFModel {
         operatingCashFlow: ocf,
         capex,
         fcf,
-        fcfMargin: fcf / revenue,
-        fcfConversion: fcf / netIncome,
+        fcfMargin: safeDivide(fcf, revenue),
+        fcfConversion: safeDivide(fcf, netIncome),
       };
     }).reverse();
   }
@@ -74,14 +74,19 @@ export class FCFModel {
     const avgFCFConversion = conversions.reduce((a, b) => a + b, 0) / conversions.length;
 
     // 计算 FCF 增长率
-    const firstFCF = fcfs[fcfs.length - 1];
-    const lastFCF = fcfs[0];
-    const fcfGrowthRate = Math.pow(lastFCF / firstFCF, 1 / (fcfs.length - 1)) - 1;
+    const firstFCF = fcfs[fcfs.length - 1] || 0;
+    const lastFCF = fcfs[0] || 0;
+    const periods = Math.max(fcfs.length - 1, 1);
+    const fcfGrowthRate = (firstFCF > 0 && lastFCF > 0)
+      ? Math.pow(lastFCF / firstFCF, 1 / periods) - 1
+      : ((lastFCF - firstFCF) / Math.max(Math.abs(firstFCF), 1)) / periods;
 
     // 计算波动率
     const meanFCF = fcfs.reduce((a, b) => a + b, 0) / fcfs.length;
     const variance = fcfs.reduce((sum, fcf) => sum + Math.pow(fcf - meanFCF, 2), 0) / fcfs.length;
-    const fcfVolatility = Math.sqrt(variance) / meanFCF;
+    const avgAbsFcf = fcfs.reduce((sum, fcf) => sum + Math.abs(fcf), 0) / Math.max(fcfs.length, 1);
+    const volatilityBase = Math.max(Math.abs(meanFCF), avgAbsFcf, 1);
+    const fcfVolatility = Math.sqrt(variance) / volatilityBase;
 
     return {
       avgFCFMargin,
@@ -127,6 +132,7 @@ export class FCFModel {
 export function calculateAverageFCF(data: CompanyData, years: number = 5): number {
   const { cashFlowStatements } = data;
   const recentStatements = cashFlowStatements.slice(-years);
+  if (recentStatements.length === 0) return 0;
 
   const totalFCF = recentStatements.reduce((sum, stmt) => {
     return sum + (stmt.operatingCashFlow - Math.abs(stmt.capitalExpenditure));
@@ -137,10 +143,17 @@ export function calculateAverageFCF(data: CompanyData, years: number = 5): numbe
 
 // 计算 FCF Yield
 export function calculateFCFYield(fcf: number, marketCap: number): number {
-  return fcf / marketCap;
+  return safeDivide(fcf, marketCap);
 }
 
 // 计算每股 FCF
 export function calculateFCFPerShare(fcf: number, sharesOutstanding: number): number {
-  return fcf / sharesOutstanding;
+  return safeDivide(fcf, sharesOutstanding);
+}
+
+function safeDivide(numerator: number, denominator: number): number {
+  if (!Number.isFinite(numerator) || !Number.isFinite(denominator) || denominator === 0) {
+    return 0;
+  }
+  return numerator / denominator;
 }
