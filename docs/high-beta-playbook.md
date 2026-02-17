@@ -8,11 +8,15 @@ Turn single-stock analysis into a repeatable workflow for US high-beta investors
 ```bash
 evm beta-watchlist --config config/high-beta-watchlist.example.json --top 8
 ```
-2. Pick 1-2 names from top score and run deep memo:
+2. Pick 1-2 names from top score and generate source memo:
 ```bash
-evm high-beta NVDA --position-limit 12 --max-drawdown 30 --out reports/NVDA-high-beta.md
+evm high-beta NVDA --position-limit 12 --max-drawdown 30 --out reports/NVDA-high-beta.source.md
 ```
-3. Commit `reports/*.md` plus strategy changes to git.
+3. Render final deliverable PDF:
+```bash
+python3 scripts/render_browser_pdf.py reports/NVDA-high-beta.source.md reports/NVDA-high-beta.pdf
+```
+4. Commit `reports/*.pdf` plus strategy changes to git (`*.source.md` optional for audit trail).
 
 ## Weekly Risk Review
 - Re-check top names after earnings / macro shock days.

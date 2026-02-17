@@ -2,6 +2,8 @@
 
 美股综合分析与高Beta重仓决策工具（机构级报告 + 高频投资流程）
 
+> 交付口径：最终提交/分享的是 `PDF` 报告；`Markdown` 是中间产物（用于结构化生成与二次渲染）。
+
 ## 功能特性
 
 该工具实现了以下模型与工作流：
@@ -88,8 +90,13 @@ evm ma AAPL TSLA --premium 0.25
 # 高Beta重仓决策分析
 evm high-beta NVDA --position-limit 12 --max-drawdown 30
 
-# 生成可提交的Markdown报告
-evm high-beta TSLA --out reports/TSLA-high-beta.md
+# 生成报告源文件（Markdown 中间产物）
+evm high-beta TSLA --out reports/TSLA-high-beta.source.md
+
+# 使用浏览器排版引擎生成最终 PDF（推荐）
+python3 scripts/render_browser_pdf.py \
+  reports/TSLA-high-beta.source.md \
+  reports/TSLA-high-beta.pdf
 
 # 按 ORCL 同款框架生成（可注入关键客户合同参数）
 evm high-beta ORCL \
@@ -97,7 +104,16 @@ evm high-beta ORCL \
   --contract-years 5 \
   --contract-total-b 300 \
   --contract-annual-b 60 \
-  --out reports/ORCL-heavy-position-report.md
+  --out reports/ORCL-heavy-position-report.source.md
+
+python3 scripts/render_browser_pdf.py \
+  reports/ORCL-heavy-position-report.source.md \
+  reports/ORCL-heavy-position-report.pdf
+
+# 备用：机构风格渲染器（ReportLab）
+python3 scripts/render_institutional_pdf.py \
+  reports/ORCL-heavy-position-report.source.md \
+  reports/ORCL-heavy-position-report.institutional.pdf
 
 # 高Beta watchlist 每日巡检
 evm beta-watchlist --config config/high-beta-watchlist.example.json --top 8
@@ -113,17 +129,33 @@ evm dcf --help
 ```bash
 evm beta-watchlist --config config/high-beta-watchlist.example.json --top 8
 ```
-2. 对候选标的做深度报告：
+2. 对候选标的生成源报告：
 ```bash
-evm high-beta NVDA --position-limit 12 --max-drawdown 30 --out reports/NVDA-high-beta.md
+evm high-beta NVDA --position-limit 12 --max-drawdown 30 --out reports/NVDA-high-beta.source.md
 ```
-3. 结合 `docs/high-beta-playbook.md` 执行仓位与风控纪律。
+3. 渲染最终 PDF（用于归档/分享/提交）：
+```bash
+python3 scripts/render_browser_pdf.py reports/NVDA-high-beta.source.md reports/NVDA-high-beta.pdf
+```
+4. 结合 `docs/high-beta-playbook.md` 执行仓位与风控纪律。
 
 ## 输出格式
 
-所有模型输出 Markdown 格式的分析报告，包含：
+高Beta报告采用两阶段输出：
+
+1. `evm high-beta ... --out *.source.md` 生成结构化源稿（Markdown）
+2. 使用渲染器生成最终交付 PDF
+
+渲染器：
+- `scripts/render_browser_pdf.py`（推荐）：
+  - 浏览器排版引擎
+  - 支持彩色高亮色块与更强版面控制
+- `scripts/render_institutional_pdf.py`（备用）：
+  - ReportLab机构风格排版
+
+最终 PDF 包含：
 - 财务数据表格
-- 关键指标高亮
+- 关键指标与结论高亮
 - 颜色编码的上涨/下跌空间
 - 敏感性分析矩阵
 
