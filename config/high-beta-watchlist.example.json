@@ -1,0 +1,15 @@
+{
+  "symbols": [
+    "NVDA",
+    "TSLA",
+    "PLTR",
+    "SMCI",
+    "AMD",
+    "COIN",
+    "MSTR",
+    "NET"
+  ],
+  "positionLimitPct": 0.12,
+  "maxDrawdownTolerancePct": 0.30,
+  "horizonYears": 3
+}

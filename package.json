@@ -10,9 +10,10 @@
   },
   "scripts": {
     "build": "tsc",
-    "dev": "ts-node src/cli/index.ts",
+    "dev": "node --loader ts-node/esm src/cli/index.ts",
+    "start": "node dist/cli/index.js",
     "watch": "tsc -w",
-    "test": "echo \"Error: no test specified\" && exit 1"
+    "test": "npm run build && node dist/cli/index.js --help"
   },
   "keywords": [
     "valuation",
@@ -24,6 +25,9 @@
   ],
   "author": "",
   "license": "ISC",
+  "engines": {
+    "node": ">=20"
+  },
   "dependencies": {
     "axios": "^1.13.5",
     "chalk": "^5.6.2",

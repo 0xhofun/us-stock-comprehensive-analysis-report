@@ -54,6 +54,23 @@ export interface CompanyData {
   cashFlowStatements: CashFlowStatement[];
   balanceSheets: BalanceSheet[];
   stockPrice: StockPrice;
+  dataQuality?: 'reported' | 'estimated' | 'fallback';
+}
+
+export interface HistoricalPricePoint {
+  date: string;
+  close: number;
+  high?: number;
+  low?: number;
+  volume?: number;
+}
+
+export interface HistoricalPriceSeries {
+  symbol: string;
+  interval: string;
+  rangeStart: string;
+  rangeEnd: string;
+  points: HistoricalPricePoint[];
 }
 
 // FCF 分析结果

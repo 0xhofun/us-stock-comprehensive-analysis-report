@@ -12,3 +12,5 @@ export { sensitivityCommand } from './sensitivity.js';
 export { maCommand } from './ma.js';
 export { icMemoCommand } from './ic-memo.js';
 export { threeStatementCommand } from './three-statement.js';
+export { highBetaCommand } from './high-beta.js';
+export { betaWatchlistCommand } from './beta-watchlist.js';

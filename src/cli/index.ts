@@ -15,13 +15,15 @@ import {
   maCommand,
   icMemoCommand,
   threeStatementCommand,
+  highBetaCommand,
+  betaWatchlistCommand,
 } from './commands/index.js';
 
 const program = new Command();
 
 program
   .name('evm')
-  .description('股票估值模型命令行工具 - 12种投行级估值模型')
+  .description('股票估值模型命令行工具 - 12种估值模型 + 高Beta投资工作流')
   .version('1.0.0');
 
 // 添加所有命令
@@ -38,6 +40,8 @@ program.addCommand(sensitivityCommand);
 program.addCommand(maCommand);
 program.addCommand(icMemoCommand);
 program.addCommand(threeStatementCommand);
+program.addCommand(highBetaCommand);
+program.addCommand(betaWatchlistCommand);
 
 // 帮助信息增强
 program.on('--help', () => {
@@ -48,6 +52,8 @@ program.on('--help', () => {
   console.log('  $ evm lbo AMZN --premium 0.25     # LBO分析，指定溢价');
   console.log('  $ evm comps MSFT                  # 可比公司分析');
   console.log('  $ evm ma AAPL TSLA                # M&A增益/稀释分析');
+  console.log('  $ evm high-beta NVDA              # 高Beta重仓决策分析');
+  console.log('  $ evm beta-watchlist              # 高Beta watchlist 巡检');
   console.log('');
   console.log('模型列表:');
   console.log('  fcf         自由现金流分析');
@@ -63,6 +69,8 @@ program.on('--help', () => {
   console.log('  ma          M&A增益/稀释分析');
   console.log('  ic-memo     投资委员会备忘录');
   console.log('  3s          三报表财务模型');
+  console.log('  high-beta   高Beta重仓决策分析');
+  console.log('  beta-watchlist 高Beta批量巡检与排序');
 });
 
 program.parse();

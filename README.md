@@ -1,10 +1,10 @@
 # Equity Valuation Model (EVM)
 
-股票估值模型命令行工具 - 12种投行级估值模型
+股票估值与高Beta决策命令行工具（投行模型 + 高频投资流程）
 
 ## 功能特性
 
-该工具实现了以下12种专业金融估值模型：
+该工具实现了以下模型与工作流：
 
 | 命令 | 模型 | 描述 |
 |------|------|------|
@@ -21,13 +21,25 @@
 | `ma` | M&A增益/稀释 | EPS影响、协同效应、信用影响 |
 | `ic-memo` | 投资委员会备忘录 | 完整IC文档生成 |
 | `3s` | 三报表模型 | 利润表/资产负债表/现金流量表 |
+| `high-beta` | 高Beta重仓决策分析 | 波动/回撤/现金流/杠杆/情景/仓位纪律 |
+| `beta-watchlist` | 高Beta批量巡检 | 批量评分排序，支持日常扫描 |
 
 ## 安装
 
 ```bash
+nvm use || nvm install 20
 npm install
 npm run build
 npm link  # 全局安装 evm 命令
+```
+
+## 运行环境要求
+
+- Node.js `>=18`（推荐 `v20`，见 `.nvmrc`）
+- 若你本机默认 Node 版本较低，先执行：
+
+```bash
+nvm use
 ```
 
 ## 使用方法
@@ -73,10 +85,31 @@ evm comps MSFT
 # M&A分析
 evm ma AAPL TSLA --premium 0.25
 
+# 高Beta重仓决策分析
+evm high-beta NVDA --position-limit 12 --max-drawdown 30
+
+# 生成可提交的Markdown报告
+evm high-beta TSLA --out reports/TSLA-high-beta.md
+
+# 高Beta watchlist 每日巡检
+evm beta-watchlist --config config/high-beta-watchlist.example.json --top 8
+
 # 获取帮助
 evm --help
 evm dcf --help
 ```
+
+### 面向高Beta投资者的常用流程
+
+1. 每日扫描：
+```bash
+evm beta-watchlist --config config/high-beta-watchlist.example.json --top 8
+```
+2. 对候选标的做深度报告：
+```bash
+evm high-beta NVDA --position-limit 12 --max-drawdown 30 --out reports/NVDA-high-beta.md
+```
+3. 结合 `docs/high-beta-playbook.md` 执行仓位与风控纪律。
 
 ## 输出格式
 
@@ -101,7 +134,16 @@ evm dcf --help
 - ✅ **公司信息**：公司名称、行业、部门、股本、Beta值
 - ⚠️ **财务报表**：由于 Yahoo Finance 于 2024年11月停止了财务报表历史数据API，财报数据使用基于真实市值估算的合理数值
 
+网络不可达时自动回退：
+- 历史价格回退到 **Stooq CSV**
+- 高Beta模块可用 `SPY` 历史收益计算实测 Beta（协方差法）
+
 估值分析基于真实市值和行业标准财务比率生成，适合用于估值方法论学习和快速分析。
+
+高Beta模块额外输出数据质量标记：
+- `reported`：已获取有效财报数据
+- `estimated`：财报缺失，使用估算值
+- `fallback`：API失败，使用兜底数据
 
 ## 免责声明
 

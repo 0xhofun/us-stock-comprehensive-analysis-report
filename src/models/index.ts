@@ -12,3 +12,4 @@ export { SensitivityModel, type SensitivityInputs } from './sensitivity.js';
 export { MAModel, type MAInputs } from './ma.js';
 export { ICMemoModel, type ICMemoInputs } from './ic-memo.js';
 export { ThreeStatementModel, type ThreeStatementInputs } from './three-statement.js';
+export { HighBetaModel, type HighBetaModelInputs, type HighBetaAnalysis } from './high-beta.js';

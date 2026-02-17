@@ -1,5 +1,14 @@
 import YahooFinance from 'yahoo-finance2';
-import type { CompanyData, FinancialStatement, CashFlowStatement, BalanceSheet, CompanyProfile, StockPrice } from './types.js';
+import axios from 'axios';
+import type {
+  CompanyData,
+  FinancialStatement,
+  CashFlowStatement,
+  BalanceSheet,
+  CompanyProfile,
+  StockPrice,
+  HistoricalPriceSeries,
+} from './types.js';
 
 const yf = new YahooFinance({ suppressNotices: ['yahooSurvey'] });
 
@@ -28,10 +37,48 @@ class YahooFinanceClient {
         cashFlowStatements: hasFinancialData ? cashflow : this.generateFallbackCashFlow(profile),
         balanceSheets: hasFinancialData ? balance : this.generateFallbackBalance(profile),
         stockPrice: price,
+        dataQuality: hasFinancialData ? 'reported' : 'estimated',
       };
     } catch (error) {
       console.warn(`⚠️  ${symbol}: 获取数据失败，使用备用数据`);
       return this.getFallbackData(symbol);
+    }
+  }
+
+  async getHistoricalPrices(
+    symbol: string,
+    period1: string,
+    interval: '1d' | '1wk' | '1mo' = '1d'
+  ): Promise<HistoricalPriceSeries> {
+    try {
+      const chart = await (yf as any).chart(symbol, { period1, interval });
+      const quotes = Array.isArray(chart?.quotes) ? chart.quotes : [];
+
+      const points = quotes
+        .filter((quote: any) => Number.isFinite(quote?.close) && quote?.close > 0)
+        .map((quote: any) => ({
+          date: quote?.date ? new Date(quote.date).toISOString().split('T')[0] : '',
+          close: Number(quote.close),
+          high: Number.isFinite(quote?.high) ? Number(quote.high) : undefined,
+          low: Number.isFinite(quote?.low) ? Number(quote.low) : undefined,
+          volume: Number.isFinite(quote?.volume) ? Number(quote.volume) : undefined,
+        }))
+        .filter((point: any) => point.date);
+
+      if (points.length === 0) {
+        throw new Error('No historical prices available');
+      }
+
+      return {
+        symbol: symbol.toUpperCase(),
+        interval,
+        rangeStart: points[0].date,
+        rangeEnd: points[points.length - 1].date,
+        points,
+      };
+    } catch (error) {
+      // Yahoo 在部分网络区域可能不可用，自动回退到 Stooq CSV。
+      return this.getHistoricalPricesFromStooq(symbol, period1, interval, String(error));
     }
   }
 
@@ -237,6 +284,7 @@ class YahooFinanceClient {
 
   // 完全备用数据（当所有API都失败时使用）
   private getFallbackData(symbol: string): CompanyData {
+    const basePrice = this.estimateFallbackPrice(symbol);
     const baseRevenue = 100000000000;
     return {
       profile: {
@@ -286,12 +334,79 @@ class YahooFinanceClient {
         };
       }),
       stockPrice: {
-        current: 150 + Math.random() * 100,
-        fiftyTwoWeekHigh: 200 + Math.random() * 100,
-        fiftyTwoWeekLow: 100 + Math.random() * 50,
+        current: basePrice,
+        fiftyTwoWeekHigh: basePrice * 1.25,
+        fiftyTwoWeekLow: basePrice * 0.72,
         averageVolume: 50000000,
       },
+      dataQuality: 'fallback',
     };
+  }
+
+  private async getHistoricalPricesFromStooq(
+    symbol: string,
+    period1: string,
+    interval: '1d' | '1wk' | '1mo',
+    upstreamError: string
+  ): Promise<HistoricalPriceSeries> {
+    try {
+      const stooqSymbol = `${symbol.toLowerCase()}.us`;
+      const url = `https://stooq.com/q/d/l/?s=${encodeURIComponent(stooqSymbol)}&i=d`;
+      const response = await axios.get(url, { timeout: 15000, responseType: 'text' });
+      const csv = String(response.data || '');
+      const lines = csv.trim().split('\n');
+      if (lines.length <= 1) {
+        throw new Error('empty csv');
+      }
+
+      const minDate = new Date(`${period1}T00:00:00.000Z`);
+      const points = lines.slice(1)
+        .map((line) => {
+          const [date, open, high, low, close, volume] = line.split(',');
+          return {
+            date: (date || '').trim(),
+            close: Number(close),
+            high: Number(high),
+            low: Number(low),
+            volume: Number(volume),
+            open: Number(open),
+          };
+        })
+        .filter((row) => row.date && Number.isFinite(row.close) && row.close > 0)
+        .filter((row) => {
+          const dt = new Date(`${row.date}T00:00:00.000Z`);
+          return !Number.isNaN(dt.getTime()) && dt >= minDate;
+        })
+        .map((row) => ({
+          date: row.date,
+          close: row.close,
+          high: Number.isFinite(row.high) ? row.high : undefined,
+          low: Number.isFinite(row.low) ? row.low : undefined,
+          volume: Number.isFinite(row.volume) ? row.volume : undefined,
+        }));
+
+      if (points.length === 0) {
+        throw new Error('no valid points from stooq');
+      }
+
+      return {
+        symbol: symbol.toUpperCase(),
+        interval,
+        rangeStart: points[0].date,
+        rangeEnd: points[points.length - 1].date,
+        points,
+      };
+    } catch (stooqError) {
+      throw new Error(`Failed to get historical prices: ${upstreamError}; stooq fallback failed: ${stooqError}`);
+    }
+  }
+
+  private estimateFallbackPrice(symbol: string): number {
+    const seed = symbol
+      .toUpperCase()
+      .split('')
+      .reduce((acc, ch) => acc + ch.charCodeAt(0), 0);
+    return 60 + (seed % 260);
   }
 }
 
